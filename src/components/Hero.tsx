@@ -59,8 +59,28 @@ export const Hero: React.FC<HeroProps> = ({
   // Refs prevent per-frame React re-renders on mousemove and scroll
   const pointerRef = useRef({ x: 0, y: 0 });
   const scrollProgRef = useRef(0);
+  const lastInteractionRef = useRef(
+    typeof performance !== 'undefined' ? performance.now() : 0
+  );
+  const wakeRenderRef = useRef<(() => void) | null>(null);
   const [heroVisible, setHeroVisible] = useState(true);
+  const [canvasReady, setCanvasReady] = useState(false);
   const [viewMode, setViewMode] = useState<'studio' | '3d'>('studio');
+
+  // Defer 3D WebGL initialization until after intro & first idle frame so initial load stays instant
+  useEffect(() => {
+    if (isMobile || reducedMotion || !introFinished) return;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (win.requestIdleCallback) {
+      const id = win.requestIdleCallback(() => setCanvasReady(true), { timeout: 300 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const t = window.setTimeout(() => setCanvasReady(true), 120);
+    return () => window.clearTimeout(t);
+  }, [isMobile, reducedMotion, introFinished]);
 
   // Pause 3D canvas frameloop when scrolled past the Hero
   useEffect(() => {
@@ -69,6 +89,10 @@ export const Hero: React.FC<HeroProps> = ({
     const observer = new IntersectionObserver(
       ([entry]) => {
         setHeroVisible(entry.isIntersecting);
+        if (entry.isIntersecting) {
+          lastInteractionRef.current = performance.now();
+          wakeRenderRef.current?.();
+        }
       },
       { threshold: 0 }
     );
@@ -79,6 +103,8 @@ export const Hero: React.FC<HeroProps> = ({
   // Preserve exact entrance & scroll-driven parallax choreography
   useEffect(() => {
     if (reducedMotion || !introFinished) return;
+
+    lastInteractionRef.current = performance.now();
 
     const ctx = gsap.context(() => {
       const lines = headlineRef.current?.querySelectorAll('.hero-line-inner');
@@ -120,6 +146,8 @@ export const Hero: React.FC<HeroProps> = ({
             scrub: true,
             onUpdate: (self) => {
               scrollProgRef.current = self.progress;
+              lastInteractionRef.current = performance.now();
+              wakeRenderRef.current?.();
             },
           },
         });
@@ -133,6 +161,14 @@ export const Hero: React.FC<HeroProps> = ({
     if (isMobile || reducedMotion) return;
     pointerRef.current.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointerRef.current.y = (e.clientY / window.innerHeight) * 2 - 1;
+    lastInteractionRef.current = performance.now();
+    wakeRenderRef.current?.();
+  };
+
+  const handleViewModeChange = (mode: 'studio' | '3d') => {
+    lastInteractionRef.current = performance.now();
+    setViewMode(mode);
+    wakeRenderRef.current?.();
   };
 
   return (
@@ -160,7 +196,7 @@ export const Hero: React.FC<HeroProps> = ({
           }`}
         />
 
-        {!isMobile && !reducedMotion && (
+        {!isMobile && !reducedMotion && canvasReady && (
           <div
             className={`absolute inset-0 transition-opacity duration-700 ${
               viewMode === '3d' ? 'opacity-100' : 'opacity-45 mix-blend-screen'
@@ -171,6 +207,9 @@ export const Hero: React.FC<HeroProps> = ({
                 <Hero3DCanvas
                   pointerRef={pointerRef}
                   scrollProgressRef={scrollProgRef}
+                  lastInteractionRef={lastInteractionRef}
+                  wakeRenderRef={wakeRenderRef}
+                  viewMode={viewMode}
                   active={heroVisible}
                 />
               </Suspense>
@@ -190,10 +229,10 @@ export const Hero: React.FC<HeroProps> = ({
         </div>
 
         {!isMobile && !reducedMotion && (
-          <div className="flex items-center gap-1 p-1 border border-white/15 bg-[#0B1528]/70 backdrop-blur-md">
+          <div className="flex items-center gap-1 p-1 border border-white/15 bg-[#0B1528]/90">
             <button
               type="button"
-              onClick={() => setViewMode('studio')}
+              onClick={() => handleViewModeChange('studio')}
               className={`px-3.5 py-1.5 text-[10px] uppercase tracking-[0.18em] transition-colors cursor-pointer ${
                 viewMode === 'studio'
                   ? 'bg-white text-[#0B1528] font-semibold'
@@ -204,7 +243,7 @@ export const Hero: React.FC<HeroProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setViewMode('3d')}
+              onClick={() => handleViewModeChange('3d')}
               className={`px-3.5 py-1.5 text-[10px] uppercase tracking-[0.18em] transition-colors cursor-pointer ${
                 viewMode === '3d'
                   ? 'bg-white text-[#0B1528] font-semibold'
@@ -275,7 +314,7 @@ export const Hero: React.FC<HeroProps> = ({
         ref={filterBarRef}
         className="relative z-10 max-w-7xl mx-auto w-full px-5 sm:px-8"
       >
-        <div className="border border-white/15 bg-[#0B1528]/88 backdrop-blur-xl p-3 sm:p-4">
+        <div className="border border-white/15 bg-[#0B1528]/95 p-3 sm:p-4">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-3 items-center">
             <div className="md:col-span-5 relative">
               <Search className="w-4 h-4 text-blue-300 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />

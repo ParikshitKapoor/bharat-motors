@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   ArrowUpDown,
   ArrowUpRight,
@@ -240,7 +240,6 @@ export const InventorySection: React.FC<InventorySectionProps> = memo(({
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8">
-            <AnimatePresence mode="popLayout">
               {cars.map((car, index) => {
                 const isLeadSpread = index % 4 === 0 && cars.length > 2;
                 const isSaved = savedIds.includes(car.id);
@@ -252,13 +251,9 @@ export const InventorySection: React.FC<InventorySectionProps> = memo(({
 
                 if (isLeadSpread) {
                   return (
-                    <motion.article
+                    <article
                       key={car.id}
-                      initial={{ opacity: 0, y: 16 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                      className="md:col-span-12 grid grid-cols-1 lg:grid-cols-12 border border-slate-200 bg-[#F8FAFC] hover:border-[#0B1528]/50 transition-colors group shadow-xs"
+                      className="cv-auto md:col-span-12 grid grid-cols-1 lg:grid-cols-12 border border-slate-200 bg-[#F8FAFC] hover:border-[#0B1528]/50 transition-colors group shadow-xs"
                     >
                       {/* Wide Feature Photograph */}
                       <div
@@ -431,19 +426,15 @@ export const InventorySection: React.FC<InventorySectionProps> = memo(({
                           </div>
                         </div>
                       </div>
-                    </motion.article>
+                    </article>
                   );
                 }
 
                 // Balanced 6-col editorial cards
                 return (
-                  <motion.article
+                  <article
                     key={car.id}
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                    className="md:col-span-6 border border-slate-200 bg-white hover:border-[#0B1528]/50 transition-colors flex flex-col justify-between group shadow-xs"
+                    className="cv-auto md:col-span-6 border border-slate-200 bg-white hover:border-[#0B1528]/50 transition-colors flex flex-col justify-between group shadow-xs"
                   >
                     <div>
                       <div
@@ -597,10 +588,9 @@ export const InventorySection: React.FC<InventorySectionProps> = memo(({
                         </button>
                       </div>
                     </div>
-                  </motion.article>
+                  </article>
                 );
               })}
-            </AnimatePresence>
           </div>
         )}
       </div>
