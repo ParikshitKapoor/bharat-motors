@@ -9,16 +9,15 @@ gsap.registerPlugin(ScrollTrigger);
 export const SmoothScrollProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { reducedMotion } = useMotionConfig();
+  const { reducedMotion, isTouch } = useMotionConfig();
 
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || isTouch) return;
 
     const lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.1,
       smoothWheel: true,
-      wheelMultiplier: 0.95,
-      touchMultiplier: 1.4,
+      wheelMultiplier: 1.0,
     });
 
     lenis.on('scroll', ScrollTrigger.update);
@@ -32,9 +31,10 @@ export const SmoothScrollProvider: React.FC<{ children: React.ReactNode }> = ({
 
     return () => {
       gsap.ticker.remove(tick);
+      lenis.off('scroll', ScrollTrigger.update);
       lenis.destroy();
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, isTouch]);
 
   return <>{children}</>;
 };

@@ -158,7 +158,10 @@ export const EditorialManifesto: React.FC = () => {
                 src="/images/showroom-atelier.webp"
                 srcSet="/images/showroom-atelier-md.webp 760w, /images/showroom-atelier.webp 1440w"
                 sizes="(max-width: 1024px) 100vw, 50vw"
+                width={1440}
+                height={810}
                 loading="lazy"
+                decoding="async"
                 alt="Bharat Motors Architectural Showroom Lounge"
                 className="w-full h-full object-cover"
               />

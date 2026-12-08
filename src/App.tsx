@@ -1,5 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Scale, X } from 'lucide-react';
 import { CertificationSection } from './components/CertificationSection';
 import { CinematicIntro } from './components/CinematicIntro';
@@ -77,9 +76,13 @@ export function App() {
       setVehicles(res.vehicles);
     } finally {
       setLoadingVehicles(false);
-      requestAnimationFrame(() => {
-        ScrollTrigger.refresh();
-      });
+      if (!window.location.pathname.startsWith('/admin')) {
+        requestAnimationFrame(() => {
+          import('gsap/ScrollTrigger').then(({ ScrollTrigger }) =>
+            ScrollTrigger.refresh()
+          );
+        });
+      }
     }
   }, []);
 
@@ -88,6 +91,7 @@ export function App() {
   }, [loadVehicles]);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearch = useDeferredValue(searchQuery);
   const [selectedBrand, setSelectedBrand] = useState<string>('All');
   const [selectedBody, setSelectedBody] = useState<VehicleBodyType | 'All'>('All');
   const [selectedBudget, setSelectedBudget] = useState<string>('all');
@@ -135,7 +139,7 @@ export function App() {
   );
 
   const filteredCars = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
 
     const matches = vehicles.filter((car) => {
       if (selectedBrand !== 'All' && car.brand !== selectedBrand) return false;
@@ -173,7 +177,7 @@ export function App() {
           return Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured));
       }
     });
-  }, [vehicles, searchQuery, selectedBrand, selectedBody, selectedBudget, sortBy]);
+  }, [vehicles, deferredSearch, selectedBrand, selectedBody, selectedBudget, sortBy]);
 
   const savedCars = useMemo(
     () => vehicles.filter((c) => savedIds.includes(c.id)),
@@ -185,31 +189,31 @@ export function App() {
     [vehicles, compareIds]
   );
 
-  const toggleSave = (id: string) => {
+  const toggleSave = useCallback((id: string) => {
     setSavedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
-  };
+  }, []);
 
-  const toggleCompare = (id: string) => {
+  const toggleCompare = useCallback((id: string) => {
     setCompareIds((prev) => {
       if (prev.includes(id)) return prev.filter((item) => item !== id);
       if (prev.length >= 3) return [...prev.slice(1), id];
       return [...prev, id];
     });
-  };
+  }, []);
 
-  const resetFilters = () => {
+  const resetFilters = useCallback(() => {
     setSearchQuery('');
     setSelectedBrand('All');
     setSelectedBody('All');
     setSelectedBudget('all');
     setSortBy('featured');
-  };
+  }, []);
 
-  const scrollToSection = (id: string) => {
+  const scrollToSection = useCallback((id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-  };
+  }, []);
 
   const hasActiveFilters =
     searchQuery.trim() !== '' ||

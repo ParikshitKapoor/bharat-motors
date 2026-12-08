@@ -59,7 +59,10 @@ export const ShowroomSection: React.FC<ShowroomSectionProps> = ({
               src="/images/showroom-atelier.webp"
               srcSet="/images/showroom-atelier-md.webp 760w, /images/showroom-atelier.webp 1440w"
               sizes="(max-width: 1024px) 100vw, 58vw"
+              width={1440}
+              height={810}
               loading="lazy"
+              decoding="async"
               alt="Bharat Motors Flagship Showroom"
               className="w-full h-full object-cover"
             />

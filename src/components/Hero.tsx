@@ -56,9 +56,25 @@ export const Hero: React.FC<HeroProps> = ({
   const subBlockRef = useRef<HTMLDivElement>(null);
   const filterBarRef = useRef<HTMLDivElement>(null);
 
-  const [pointer, setPointer] = useState({ x: 0, y: 0 });
-  const [scrollProg, setScrollProg] = useState(0);
+  // Refs prevent per-frame React re-renders on mousemove and scroll
+  const pointerRef = useRef({ x: 0, y: 0 });
+  const scrollProgRef = useRef(0);
+  const [heroVisible, setHeroVisible] = useState(true);
   const [viewMode, setViewMode] = useState<'studio' | '3d'>('studio');
+
+  // Pause 3D canvas frameloop when scrolled past the Hero
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setHeroVisible(entry.isIntersecting);
+      },
+      { threshold: 0 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Preserve exact entrance & scroll-driven parallax choreography
   useEffect(() => {
@@ -102,7 +118,9 @@ export const Hero: React.FC<HeroProps> = ({
             start: 'top top',
             end: 'bottom top',
             scrub: true,
-            onUpdate: (self) => setScrollProg(self.progress),
+            onUpdate: (self) => {
+              scrollProgRef.current = self.progress;
+            },
           },
         });
       }
@@ -113,9 +131,8 @@ export const Hero: React.FC<HeroProps> = ({
 
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
     if (isMobile || reducedMotion) return;
-    const nx = (e.clientX / window.innerWidth) * 2 - 1;
-    const ny = (e.clientY / window.innerHeight) * 2 - 1;
-    setPointer({ x: nx, y: ny });
+    pointerRef.current.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointerRef.current.y = (e.clientY / window.innerHeight) * 2 - 1;
   };
 
   return (
@@ -132,22 +149,29 @@ export const Hero: React.FC<HeroProps> = ({
           src="/images/hero-gt.webp"
           srcSet="/images/hero-gt-md.webp 760w, /images/hero-gt.webp 1440w"
           sizes="100vw"
+          width={1440}
+          height={810}
+          fetchPriority="high"
+          decoding="sync"
           alt="Bharat Motors Showroom Studio Vehicle"
-          className={`w-full h-full object-cover object-center scale-[1.04] transition-opacity duration-700 ${viewMode === '3d' && !isMobile ? 'opacity-25' : 'opacity-80'
-            }`}
+          style={{ willChange: 'transform' }}
+          className={`w-full h-full object-cover object-center scale-[1.04] transition-opacity duration-700 ${
+            viewMode === '3d' && !isMobile ? 'opacity-25' : 'opacity-80'
+          }`}
         />
 
         {!isMobile && !reducedMotion && (
           <div
-            className={`absolute inset-0 transition-opacity duration-700 ${viewMode === '3d' ? 'opacity-100' : 'opacity-45 mix-blend-screen'
-              }`}
+            className={`absolute inset-0 transition-opacity duration-700 ${
+              viewMode === '3d' ? 'opacity-100' : 'opacity-45 mix-blend-screen'
+            }`}
           >
             <CanvasErrorBoundary>
               <Suspense fallback={null}>
                 <Hero3DCanvas
-                  pointerX={pointer.x}
-                  pointerY={pointer.y}
-                  scrollProgress={scrollProg}
+                  pointerRef={pointerRef}
+                  scrollProgressRef={scrollProgRef}
+                  active={heroVisible}
                 />
               </Suspense>
             </CanvasErrorBoundary>
@@ -170,20 +194,22 @@ export const Hero: React.FC<HeroProps> = ({
             <button
               type="button"
               onClick={() => setViewMode('studio')}
-              className={`px-3.5 py-1.5 text-[10px] uppercase tracking-[0.18em] transition-colors cursor-pointer ${viewMode === 'studio'
-                ? 'bg-white text-[#0B1528] font-semibold'
-                : 'text-slate-300 hover:text-white'
-                }`}
+              className={`px-3.5 py-1.5 text-[10px] uppercase tracking-[0.18em] transition-colors cursor-pointer ${
+                viewMode === 'studio'
+                  ? 'bg-white text-[#0B1528] font-semibold'
+                  : 'text-slate-300 hover:text-white'
+              }`}
             >
               Studio Film
             </button>
             <button
               type="button"
               onClick={() => setViewMode('3d')}
-              className={`px-3.5 py-1.5 text-[10px] uppercase tracking-[0.18em] transition-colors cursor-pointer ${viewMode === '3d'
-                ? 'bg-white text-[#0B1528] font-semibold'
-                : 'text-slate-300 hover:text-white'
-                }`}
+              className={`px-3.5 py-1.5 text-[10px] uppercase tracking-[0.18em] transition-colors cursor-pointer ${
+                viewMode === '3d'
+                  ? 'bg-white text-[#0B1528] font-semibold'
+                  : 'text-slate-300 hover:text-white'
+              }`}
             >
               3D Wind-Tunnel
             </button>
@@ -257,7 +283,7 @@ export const Hero: React.FC<HeroProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search marque, model, city (e.g. A45, M5, Ghost, 911)..."
+                placeholder="Search marque, model, city (e.g. Swift, City, Creta, Fortuner)..."
                 aria-label="Search cars by brand or model"
                 className="w-full bg-[#111C33] border border-white/15 focus:border-blue-400 pl-10 pr-4 py-3 text-xs sm:text-sm text-white placeholder:text-slate-400 outline-none"
               />

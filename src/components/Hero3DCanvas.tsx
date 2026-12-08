@@ -1,18 +1,17 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { ContactShadows, Environment, Float, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 
 interface StudioSculptureProps {
-  pointerX: number;
-  pointerY: number;
-  scrollProgress: number;
+  pointerRef: React.MutableRefObject<{ x: number; y: number }>;
+  scrollProgressRef: React.MutableRefObject<number>;
+  active?: boolean;
 }
 
 const SpeedformSculpture: React.FC<StudioSculptureProps> = ({
-  pointerX,
-  pointerY,
-  scrollProgress,
+  pointerRef,
+  scrollProgressRef,
 }) => {
   const groupRef = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
@@ -42,22 +41,33 @@ const SpeedformSculpture: React.FC<StudioSculptureProps> = ({
     return geo;
   }, []);
 
+  useEffect(() => {
+    return () => {
+      bodyGeometry.dispose();
+    };
+  }, [bodyGeometry]);
+
   useFrame((state, delta) => {
     if (!groupRef.current) return;
     const t = state.clock.getElapsedTime();
+    const pointerX = pointerRef.current.x;
+    const pointerY = pointerRef.current.y;
+    const scrollProgress = scrollProgressRef.current;
+    const clampedDelta = Math.min(0.05, delta);
 
-    const targetRotY = -0.52 + pointerX * 0.35 + scrollProgress * 1.15 + Math.sin(t * 0.28) * 0.08;
+    const targetRotY =
+      -0.52 + pointerX * 0.35 + scrollProgress * 1.15 + Math.sin(t * 0.28) * 0.08;
     const targetRotX = 0.08 + pointerY * 0.12 - scrollProgress * 0.18;
 
     groupRef.current.rotation.y = THREE.MathUtils.lerp(
       groupRef.current.rotation.y,
       targetRotY,
-      Math.min(1, delta * 3.5)
+      Math.min(1, clampedDelta * 3.5)
     );
     groupRef.current.rotation.x = THREE.MathUtils.lerp(
       groupRef.current.rotation.x,
       targetRotX,
-      Math.min(1, delta * 3.5)
+      Math.min(1, clampedDelta * 3.5)
     );
 
     if (ringRef.current) {
@@ -68,12 +78,12 @@ const SpeedformSculpture: React.FC<StudioSculptureProps> = ({
     state.camera.position.z = THREE.MathUtils.lerp(
       state.camera.position.z,
       5.4 - scrollProgress * 1.1,
-      Math.min(1, delta * 3)
+      Math.min(1, clampedDelta * 3)
     );
     state.camera.position.y = THREE.MathUtils.lerp(
       state.camera.position.y,
       1.15 + scrollProgress * 0.55,
-      Math.min(1, delta * 3)
+      Math.min(1, clampedDelta * 3)
     );
     state.camera.lookAt(0, 0.05, 0);
   });
@@ -94,7 +104,7 @@ const SpeedformSculpture: React.FC<StudioSculptureProps> = ({
             />
           </mesh>
 
-          {/* Champagne Gold Architectural Halo Ring */}
+          {/* Architectural Halo Ring */}
           <mesh
             ref={ringRef}
             rotation={[Math.PI / 2.25, 0.18, 0]}
@@ -140,6 +150,7 @@ const SpeedformSculpture: React.FC<StudioSculptureProps> = ({
         scale={10}
         blur={2.2}
         far={2.5}
+        frames={1}
         color="#000000"
       />
     </>
@@ -147,13 +158,14 @@ const SpeedformSculpture: React.FC<StudioSculptureProps> = ({
 };
 
 const Hero3DCanvas: React.FC<StudioSculptureProps> = ({
-  pointerX,
-  pointerY,
-  scrollProgress,
+  pointerRef,
+  scrollProgressRef,
+  active = true,
 }) => {
   return (
     <Canvas
-      dpr={[1, 1.75]}
+      dpr={[1, 1.5]}
+      frameloop={active ? 'always' : 'demand'}
       camera={{ position: [0.4, 1.15, 5.4], fov: 36 }}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       className="w-full h-full pointer-events-none"
@@ -170,7 +182,7 @@ const Hero3DCanvas: React.FC<StudioSculptureProps> = ({
       />
 
       {/* Procedural Studio Linear Lightformers for Authentic Metallic Reflections */}
-      <Environment resolution={256}>
+      <Environment resolution={128}>
         <group rotation={[-Math.PI / 3, 0, 0]}>
           <Lightformer
             form="rect"
@@ -199,9 +211,8 @@ const Hero3DCanvas: React.FC<StudioSculptureProps> = ({
       </Environment>
 
       <SpeedformSculpture
-        pointerX={pointerX}
-        pointerY={pointerY}
-        scrollProgress={scrollProgress}
+        pointerRef={pointerRef}
+        scrollProgressRef={scrollProgressRef}
       />
     </Canvas>
   );

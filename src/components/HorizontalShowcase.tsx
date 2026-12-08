@@ -20,12 +20,16 @@ export const HorizontalShowcase: React.FC<HorizontalShowcaseProps> = ({
   const { isMobile, reducedMotion } = useMotionConfig();
   const containerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const activeIdxRef = useRef(0);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [progress, setProgress] = useState(0);
 
   const featuredFilm = useMemo(() => {
     const featured = vehicles.filter((v) => v.isFeatured && v.status !== 'Sold');
-    const source = featured.length >= 2 ? featured : vehicles.filter((v) => v.status !== 'Sold');
+    const source =
+      featured.length >= 2
+        ? featured
+        : vehicles.filter((v) => v.status !== 'Sold');
     return (source.length > 0 ? source : vehicles).slice(0, 4);
   }, [vehicles]);
 
@@ -56,12 +60,20 @@ export const HorizontalShowcase: React.FC<HorizontalShowcaseProps> = ({
           end: () => `+=${totalScroll}`,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
-            setProgress(self.progress);
+            if (progressBarRef.current) {
+              progressBarRef.current.style.transform = `scaleX(${Math.max(
+                0.08,
+                self.progress
+              )})`;
+            }
             const idx = Math.min(
               featuredFilm.length - 1,
               Math.floor(self.progress * featuredFilm.length)
             );
-            setActiveIndex(idx);
+            if (idx !== activeIdxRef.current) {
+              activeIdxRef.current = idx;
+              setActiveIndex(idx);
+            }
           },
         },
       });
@@ -97,8 +109,9 @@ export const HorizontalShowcase: React.FC<HorizontalShowcaseProps> = ({
           </span>
           <div className="w-40 h-[2px] bg-white/15 overflow-hidden">
             <div
-              className="h-full bg-blue-400 transition-transform duration-150 origin-left"
-              style={{ transform: `scaleX(${Math.max(0.08, progress)})` }}
+              ref={progressBarRef}
+              className="h-full bg-blue-400 origin-left"
+              style={{ transform: 'scaleX(0.08)', willChange: 'transform' }}
             />
           </div>
           <span className="text-[10px] uppercase tracking-[0.2em] text-slate-300">
@@ -110,6 +123,7 @@ export const HorizontalShowcase: React.FC<HorizontalShowcaseProps> = ({
       {/* Horizontal Track (Pinned scrub on desktop, native horizontal scroll-snap on mobile) */}
       <div
         ref={trackRef}
+        style={{ willChange: isMobile ? 'auto' : 'transform' }}
         className="flex gap-6 sm:gap-10 px-5 sm:px-12 pb-16 sm:pb-24 overflow-x-auto md:overflow-visible snap-x snap-mandatory md:snap-none no-scrollbar"
       >
         {featuredFilm.map((car, index) => (
@@ -127,7 +141,10 @@ export const HorizontalShowcase: React.FC<HorizontalShowcaseProps> = ({
                     : undefined
                 }
                 sizes="(max-width: 768px) 86vw, 56vw"
+                width={1280}
+                height={800}
                 loading="lazy"
+                decoding="async"
                 alt={`${car.manufacturingYear} ${car.brand} ${car.model}`}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
               />
